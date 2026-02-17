@@ -1,4 +1,6 @@
-package com.Transpo.transpo.model;
+package com.example.demo.model;
+import com.example.demo.dto.Bus;
+import com.example.demo.dto.User;
 
 import jakarta.persistence.*;
 import java.time.Instant;
