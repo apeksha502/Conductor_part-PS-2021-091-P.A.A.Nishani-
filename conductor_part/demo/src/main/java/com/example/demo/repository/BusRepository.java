@@ -1,5 +1,8 @@
 package com.example.demo.repository;
 
-public interface BusRepository {
+import com.example.demo.model.Bus;
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface BusRepository extends JpaRepository<Bus, Long> {
 
 }

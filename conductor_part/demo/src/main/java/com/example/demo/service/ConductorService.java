@@ -13,63 +13,40 @@ import java.util.stream.Collectors;
 @Service
 public class ConductorService {
 
-    private final UserRepository userRepository;
     private final BusRepository busRepository;
     private final ConductorAssignmentRepository conductorAssignmentRepository;
     private final ScheduleRepository scheduleRepository;
     private final ReservationRepository reservationRepository;
 
-    public ConductorService(UserRepository userRepository,
-                            BusRepository busRepository,
+    public ConductorService(BusRepository busRepository,
                             ConductorAssignmentRepository conductorAssignmentRepository,
                             ScheduleRepository scheduleRepository,
                             ReservationRepository reservationRepository) {
-        this.userRepository = userRepository;
         this.busRepository = busRepository;
         this.conductorAssignmentRepository = conductorAssignmentRepository;
         this.scheduleRepository = scheduleRepository;
         this.reservationRepository = reservationRepository;
     }
 
-    private User getCurrentConductor() {
-        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
-        if (auth == null || !auth.isAuthenticated()) {
-            throw new BadRequestException("No authenticated user");
-        }
-        String username = auth.getName();
-        User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new NotFoundException("User not found"));
-        if (user.getRole() == null || !"CONDUCTOR".equals(String.valueOf(user.getRole()))) {
-            throw new BadRequestException("Current user is not a conductor");
-        }
-        return user;
-    }
-
-    public Bus getAssignedBus() {
-        User conductor = getCurrentConductor();
-        ConductorAssignment assignment = conductorAssignmentRepository.findByConductorId(conductor.getId())
+    public Bus getAssignedBus(Long conductorId) {
+        ConductorAssignment assignment = conductorAssignmentRepository.findByConductorId(conductorId)
                 .orElseThrow(() -> new NotFoundException("Conductor has no bus assignment"));
         return assignment.getBus();
     }
 
-    public Bus changeAssignedBus(Long busId) {
+    public Bus changeAssignedBus(Long conductorId, Long busId) {
         if (busId == null) {
             throw new BadRequestException("Bus ID is required");
         }
-        User conductor = getCurrentConductor();
 
         Bus newBus = busRepository.findById(busId)
                 .orElseThrow(() -> new NotFoundException("Bus not found"));
 
-        // Ensure the bus is not already assigned to another conductor
-        conductorAssignmentRepository.findByBusId(busId).ifPresent(existing -> {
-            if (!existing.getConductor().getId().equals(conductor.getId())) {
-                throw new BadRequestException("Bus is already assigned to another conductor");
-            }
-        });
-
-        ConductorAssignment assignment = conductorAssignmentRepository.findByConductorId(conductor.getId())
-                .orElse(new ConductorAssignment(conductor, newBus));
+        ConductorAssignment assignment = conductorAssignmentRepository.findByConductorId(conductorId)
+                .orElseGet(() -> {
+                    ConductorAssignment newAssignment = new ConductorAssignment();
+                    return newAssignment;
+                });
 
         assignment.setBus(newBus);
         conductorAssignmentRepository.save(assignment);
@@ -77,9 +54,8 @@ public class ConductorService {
         return newBus;
     }
 
-    public List<Reservation> getReservationsForMyBus() {
-        User conductor = getCurrentConductor();
-        ConductorAssignment assignment = conductorAssignmentRepository.findByConductorId(conductor.getId())
+    public List<Reservation> getReservationsForMyBus(Long conductorId) {
+        ConductorAssignment assignment = conductorAssignmentRepository.findByConductorId(conductorId)
                 .orElseThrow(() -> new NotFoundException("Conductor has no bus assignment"));
 
         List<Schedule> schedules = scheduleRepository.findByBus(assignment.getBus());

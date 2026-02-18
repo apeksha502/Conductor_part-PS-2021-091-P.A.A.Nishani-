@@ -3,7 +3,7 @@ package com.example.demo.controller;
 import com.example.demo.dto.ReservationDTO;
 import com.example.demo.model.Bus;
 import com.example.demo.model.Reservation;
-import com.Transpo.transpo.service.ConductorService;
+import com.example.demo.service.ConductorService;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,20 +21,20 @@ public class ConductorController {
         this.conductorService = conductorService;
     }
 
-    @GetMapping("/my-bus")
-    public ResponseEntity<Bus> getMyBus() {
-        return ResponseEntity.ok(conductorService.getAssignedBus());
+    @GetMapping("/{conductorId}/my-bus")
+    public ResponseEntity<Bus> getMyBus(@PathVariable Long conductorId) {
+        return ResponseEntity.ok(conductorService.getAssignedBus(conductorId));
     }
 
-    @PutMapping("/my-bus")
-    public ResponseEntity<Bus> changeMyBus(@RequestBody Map<String, Long> request) {
+    @PutMapping("/{conductorId}/my-bus")
+    public ResponseEntity<Bus> changeMyBus(@PathVariable Long conductorId, @RequestBody Map<String, Long> request) {
         Long busId = request.get("busId");
-        return ResponseEntity.ok(conductorService.changeAssignedBus(busId));
+        return ResponseEntity.ok(conductorService.changeAssignedBus(conductorId, busId));
     }
 
-    @GetMapping("/my-reservations")
-    public ResponseEntity<List<ReservationDTO>> getMyReservations() {
-        List<Reservation> reservations = conductorService.getReservationsForMyBus();
+    @GetMapping("/{conductorId}/my-reservations")
+    public ResponseEntity<List<ReservationDTO>> getMyReservations(@PathVariable Long conductorId) {
+        List<Reservation> reservations = conductorService.getReservationsForMyBus(conductorId);
         List<ReservationDTO> dtoList = reservations.stream().map(this::toDto).collect(Collectors.toList());
         return ResponseEntity.ok(dtoList);
     }
